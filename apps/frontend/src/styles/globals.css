@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-sakura: #f07d91;
+    --color-matcha: #55965b;
+    --color-indigo: #334e68;
+    --color-ink: #0d1117;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ink-900 text-ink-100 antialiased;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+  }
+
+  /* Beautiful scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-ink-800;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-ink-600 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-500;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10;
+  }
+
+  .glass-dark {
+    @apply bg-ink-900/80 backdrop-blur-xl border border-white/5;
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 bg-gradient-to-r from-sakura-500 to-sakura-600 
+           text-white font-medium rounded-xl
+           hover:from-sakura-600 hover:to-sakura-700
+           focus:outline-none focus:ring-2 focus:ring-sakura-500/50
+           transition-all duration-200 ease-out
+           shadow-lg shadow-sakura-500/25;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 bg-ink-700/50 text-ink-100 font-medium rounded-xl
+           border border-ink-600/50
+           hover:bg-ink-700 hover:border-ink-500
+           focus:outline-none focus:ring-2 focus:ring-ink-500/50
+           transition-all duration-200 ease-out;
+  }
+
+  .btn-matcha {
+    @apply px-6 py-3 bg-gradient-to-r from-matcha-500 to-matcha-600 
+           text-white font-medium rounded-xl
+           hover:from-matcha-600 hover:to-matcha-700
+           focus:outline-none focus:ring-2 focus:ring-matcha-500/50
+           transition-all duration-200 ease-out
+           shadow-lg shadow-matcha-500/25;
+  }
+
+  .card {
+    @apply bg-ink-800/50 rounded-2xl border border-ink-700/50 p-6
+           backdrop-blur-sm;
+  }
+
+  .card-hover {
+    @apply card hover:border-sakura-500/30 hover:bg-ink-800/70
+           transition-all duration-300 cursor-pointer;
+  }
+
+  .input {
+    @apply w-full px-4 py-3 bg-ink-800/50 border border-ink-700/50 rounded-xl
+           text-ink-100 placeholder-ink-500
+           focus:outline-none focus:border-sakura-500/50 focus:ring-2 focus:ring-sakura-500/20
+           transition-all duration-200;
+  }
+
+  .japanese-text {
+    @apply font-japanese tracking-wide;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-sakura-400 via-sakura-300 to-matcha-400 
+           bg-clip-text text-transparent;
+  }
+
+  .shimmer {
+    @apply bg-gradient-to-r from-transparent via-white/10 to-transparent
+           bg-[length:200%_100%] animate-shimmer;
+  }
+}
+
+@layer utilities {
+  .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  .text-shadow-lg {
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Japanese character display improvements */
+.kana {
+  font-feature-settings: 'palt' 1;
+  line-height: 1.8;
+}
+
+/* Furigana styling */
+ruby {
+  ruby-align: center;
+}
+
+ruby rt {
+  @apply text-xs text-ink-400;
+}
+
+/* Animation for correct answers */
+@keyframes success-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(85, 150, 91, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(85, 150, 91, 0);
+  }
+}
+
+.success-pulse {
+  animation: success-pulse 0.6s ease-out;
+}
+
+/* Animation for incorrect answers */
+@keyframes error-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.error-shake {
+  animation: error-shake 0.3s ease-out;
+}

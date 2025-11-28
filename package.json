@@ -1,0 +1,38 @@
+{
+  "name": "nihongo-mastery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Japanese language learning tool with interactive UI and progress tracking",
+  "scripts": {
+    "build": "turbo build",
+    "dev": "docker-compose -f apps/backend/docker-compose.yml up -d postgres && turbo dev",
+    "dev:backend": "docker-compose -f apps/backend/docker-compose.yml up -d postgres && turbo dev --filter=@nihongo/backend",
+    "dev:frontend": "turbo dev --filter=@nihongo/frontend",
+    "lint": "turbo lint",
+    "format": "turbo format",
+    "format:check": "turbo format:check",
+    "test": "turbo test",
+    "type-check": "turbo type-check",
+    "clean": "turbo clean && rm -rf node_modules",
+    "db:generate": "pnpm --filter @nihongo/backend exec prisma generate",
+    "db:push": "pnpm --filter @nihongo/backend exec prisma db push",
+    "db:migrate": "pnpm --filter @nihongo/backend exec prisma migrate dev",
+    "db:studio": "pnpm --filter @nihongo/backend exec prisma studio",
+    "validate": "pnpm format:check && turbo run type-check lint test && turbo run build",
+    "docker:up": "docker-compose -f apps/backend/docker-compose.yml up -d",
+    "docker:down": "docker-compose -f apps/backend/docker-compose.yml down",
+    "docker:logs": "docker-compose -f apps/backend/docker-compose.yml logs -f",
+    "docker:build": "docker-compose -f apps/backend/docker-compose.yml build",
+    "docker:db": "docker-compose -f apps/backend/docker-compose.yml up -d postgres",
+    "docker:backend": "docker-compose -f apps/backend/docker-compose.yml up -d backend"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.6.1",
+    "typescript": "^5.3.3"
+  },
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": ">=20"
+  }
+}
