@@ -65,6 +65,9 @@ export const lessonsApi = {
   start: (id: string) => api.post(`/lessons/${id}/start`),
   complete: (id: string) => api.post(`/lessons/${id}/complete`),
   getUserProgress: () => api.get('/lessons/user/progress'),
+  getTasks: (id: string) => api.get(`/lessons/${id}/tasks`),
+  submitTask: (lessonId: string, taskId: string, answer: string) =>
+    api.post(`/lessons/${lessonId}/tasks/${taskId}/submit`, { answer }),
 };
 
 // Progress
@@ -96,12 +99,16 @@ export const kanjiApi = {
   getRadicalByCharacter: (character: string) => api.get(`/kanji/radical/character/${character}`),
   getLevelCoverage: (level: string, userId?: string) =>
     api.get(`/kanji/coverage/${level}`, { params: { userId } }),
-  updateProgress: (kanjiId: string, userId: string, data: {
-    mastery?: number;
-    meaningKnown?: boolean;
-    readingKnown?: boolean;
-    vocabKnown?: boolean;
-  }) => api.put(`/kanji/${kanjiId}/progress`, data, { params: { userId } }),
+  updateProgress: (
+    kanjiId: string,
+    userId: string,
+    data: {
+      mastery?: number;
+      meaningKnown?: boolean;
+      readingKnown?: boolean;
+      vocabKnown?: boolean;
+    }
+  ) => api.put(`/kanji/${kanjiId}/progress`, data, { params: { userId } }),
 };
 
 export default api;

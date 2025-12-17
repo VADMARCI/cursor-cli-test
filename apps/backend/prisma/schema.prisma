@@ -22,6 +22,7 @@ model User {
   quizAttempts  QuizAttempt[]
   streaks       Streak[]
   kanjiProgress KanjiProgress[]
+  taskAttempts  LessonTaskAttempt[]
   
   @@map("users")
 }
@@ -42,6 +43,7 @@ model Vocabulary {
   progress      UserProgress[]
   quizQuestions QuizQuestion[]
   lessonItems   LessonVocabulary[]
+  lessonTasks   LessonTask[]
   
   @@map("vocabulary")
 }
@@ -60,6 +62,7 @@ model Lesson {
   
   vocabulary    LessonVocabulary[]
   progress      LessonProgress[]
+  tasks         LessonTask[]
   
   @@map("lessons")
 }
@@ -103,6 +106,7 @@ model LessonProgress {
   status        LessonStatus @default(NOT_STARTED)
   completedAt   DateTime?
   score         Int?      // Quiz score if applicable
+  practiceScore Int?      // Practice task score
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   
@@ -111,6 +115,43 @@ model LessonProgress {
   
   @@unique([userId, lessonId])
   @@map("lesson_progress")
+}
+
+model LessonTaskAttempt {
+  id            String    @id @default(cuid())
+  userId        String
+  lessonId      String
+  taskId        String
+  userAnswer    String
+  isCorrect     Boolean
+  completedAt   DateTime  @default(now())
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task          LessonTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, taskId])
+  @@index([userId, lessonId])
+  @@map("lesson_task_attempts")
+}
+
+model LessonTask {
+  id            String    @id @default(cuid())
+  lessonId      String
+  vocabularyId  String?   // Optional reference to vocabulary/grammar point
+  questionType  QuestionType
+  question      String
+  options       String[]  // JSON array of options
+  correctAnswer String
+  explanation   String?
+  order         Int
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  lesson        Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  vocabulary    Vocabulary? @relation(fields: [vocabularyId], references: [id])
+  attempts      LessonTaskAttempt[]
+  
+  @@map("lesson_tasks")
 }
 
 model Quiz {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { BookOpen, TrendingUp, CheckCircle2, XCircle } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { kanjiApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
 
@@ -126,10 +126,7 @@ export default function KanjiPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.02 }}
             >
-              <Link
-                to={`/kanji/${kanji.id}`}
-                className="card-hover block p-6 text-center group"
-              >
+              <Link to={`/kanji/${kanji.id}`} className="card-hover block p-6 text-center group">
                 <div className="mb-3">
                   <span className="text-5xl font-japanese">{kanji.character}</span>
                 </div>
@@ -138,14 +135,10 @@ export default function KanjiPage() {
                     {kanji.meanings?.join(', ') || 'No meanings'}
                   </p>
                   {kanji.onyomi && kanji.onyomi.length > 0 && (
-                    <p className="text-matcha-400 text-xs">
-                      音: {kanji.onyomi.join(', ')}
-                    </p>
+                    <p className="text-matcha-400 text-xs">音: {kanji.onyomi.join(', ')}</p>
                   )}
                   {kanji.kunyomi && kanji.kunyomi.length > 0 && (
-                    <p className="text-blue-400 text-xs">
-                      訓: {kanji.kunyomi.join(', ')}
-                    </p>
+                    <p className="text-blue-400 text-xs">訓: {kanji.kunyomi.join(', ')}</p>
                   )}
                 </div>
                 <div className="flex items-center justify-center gap-2 text-xs text-ink-500">

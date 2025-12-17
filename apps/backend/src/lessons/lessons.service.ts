@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { JLPTLevel, LessonCategory, LessonStatus } from '@prisma/client';
+import { JLPTLevel, LessonCategory, LessonStatus, LessonTaskAttempt } from '@prisma/client';
 
 @Injectable()
 export class LessonsService {
@@ -47,6 +47,12 @@ export class LessonsService {
           },
           orderBy: { order: 'asc' },
         },
+        tasks: {
+          orderBy: { order: 'asc' },
+          include: {
+            vocabulary: true,
+          },
+        },
         ...(userId && {
           progress: {
             where: { userId },
@@ -59,9 +65,25 @@ export class LessonsService {
       throw new NotFoundException('Lesson not found');
     }
 
+    // Get user's task attempts if userId is provided
+    let taskAttempts: LessonTaskAttempt[] = [];
+    if (userId) {
+      taskAttempts = await this.prisma.lessonTaskAttempt.findMany({
+        where: {
+          userId,
+          lessonId: id,
+        },
+      });
+    }
+
     return {
       ...lesson,
       userProgress: userId ? lesson.progress?.[0] : undefined,
+      taskAttempts: taskAttempts.map((attempt) => ({
+        taskId: attempt.taskId,
+        isCorrect: attempt.isCorrect,
+        userAnswer: attempt.userAnswer,
+      })),
     };
   }
 
@@ -92,11 +114,26 @@ export class LessonsService {
   async completeLesson(userId: string, lessonId: string, score?: number) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
+      include: {
+        tasks: true,
+      },
     });
 
     if (!lesson) {
       throw new NotFoundException('Lesson not found');
     }
+
+    // Check if all tasks are completed
+    const taskAttempts = await this.prisma.lessonTaskAttempt.findMany({
+      where: {
+        userId,
+        lessonId,
+      },
+    });
+
+    const totalTasks = lesson.tasks.length;
+    const correctTasks = taskAttempts.filter((a) => a.isCorrect).length;
+    const practiceScore = totalTasks > 0 ? Math.round((correctTasks / totalTasks) * 100) : null;
 
     // Update streak
     await this.updateStreak(userId);
@@ -109,6 +146,7 @@ export class LessonsService {
         status: LessonStatus.COMPLETED,
         completedAt: new Date(),
         score,
+        practiceScore,
       },
       create: {
         userId,
@@ -116,6 +154,7 @@ export class LessonsService {
         status: LessonStatus.COMPLETED,
         completedAt: new Date(),
         score,
+        practiceScore,
       },
     });
   }
@@ -161,6 +200,136 @@ export class LessonsService {
         lesson: true,
       },
     });
+  }
+
+  async getLessonTasks(lessonId: string, userId?: string) {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      include: {
+        tasks: {
+          orderBy: { order: 'asc' },
+          include: {
+            vocabulary: true,
+          },
+        },
+      },
+    });
+
+    if (!lesson) {
+      throw new NotFoundException('Lesson not found');
+    }
+
+    // Get user's attempts if userId is provided
+    let taskAttempts: LessonTaskAttempt[] = [];
+    if (userId) {
+      taskAttempts = await this.prisma.lessonTaskAttempt.findMany({
+        where: {
+          userId,
+          lessonId,
+        },
+      });
+    }
+
+    return {
+      tasks: lesson.tasks.map((task) => {
+        const attempt = taskAttempts.find((a) => a.taskId === task.id);
+        return {
+          ...task,
+          userAttempt: attempt
+            ? {
+                userAnswer: attempt.userAnswer,
+                isCorrect: attempt.isCorrect,
+              }
+            : null,
+        };
+      }),
+    };
+  }
+
+  async submitTaskAnswer(userId: string, lessonId: string, taskId: string, userAnswer: string) {
+    const task = await this.prisma.lessonTask.findUnique({
+      where: { id: taskId },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Task not found');
+    }
+
+    if (task.lessonId !== lessonId) {
+      throw new NotFoundException('Task does not belong to this lesson');
+    }
+
+    const isCorrect = task.correctAnswer.toLowerCase().trim() === userAnswer.toLowerCase().trim();
+
+    // Save or update the attempt
+    const attempt = await this.prisma.lessonTaskAttempt.upsert({
+      where: {
+        userId_taskId: { userId, taskId },
+      },
+      update: {
+        userAnswer,
+        isCorrect,
+        completedAt: new Date(),
+      },
+      create: {
+        userId,
+        lessonId,
+        taskId,
+        userAnswer,
+        isCorrect,
+      },
+    });
+
+    // Update vocabulary progress if task is related to vocabulary
+    if (task.vocabularyId && isCorrect) {
+      await this.updateVocabularyProgress(userId, task.vocabularyId, true);
+    } else if (task.vocabularyId && !isCorrect) {
+      await this.updateVocabularyProgress(userId, task.vocabularyId, false);
+    }
+
+    return {
+      ...attempt,
+      correctAnswer: task.correctAnswer,
+      explanation: task.explanation,
+    };
+  }
+
+  private async updateVocabularyProgress(userId: string, vocabularyId: string, isCorrect: boolean) {
+    const progress = await this.prisma.userProgress.findUnique({
+      where: {
+        userId_vocabularyId: { userId, vocabularyId },
+      },
+    });
+
+    if (progress) {
+      const correctCount = isCorrect ? progress.correctCount + 1 : progress.correctCount;
+      const incorrectCount = !isCorrect ? progress.incorrectCount + 1 : progress.incorrectCount;
+      const total = correctCount + incorrectCount;
+      const mastery = Math.min(100, Math.round((correctCount / total) * 100));
+
+      await this.prisma.userProgress.update({
+        where: {
+          userId_vocabularyId: { userId, vocabularyId },
+        },
+        data: {
+          correctCount,
+          incorrectCount,
+          mastery,
+          lastReviewedAt: new Date(),
+        },
+      });
+    } else {
+      await this.prisma.userProgress.create({
+        data: {
+          userId,
+          vocabularyId,
+          correctCount: isCorrect ? 1 : 0,
+          incorrectCount: !isCorrect ? 1 : 0,
+          mastery: isCorrect ? 50 : 0,
+          lastReviewedAt: new Date(),
+        },
+      });
+    }
   }
 
   async seedLessons() {
@@ -259,6 +428,59 @@ Learning numbers is essential for everyday conversations!
 ## Note on 4, 7, and 9
 
 These numbers have two readings. The alternative readings (shi, shichi, ku) are sometimes avoided because they sound like words for death (死) and suffering (苦).`,
+      },
+      {
+        title: 'Basic Particles: は and を',
+        description: 'Learn the fundamental particles は (wa) and を (o) for sentence structure',
+        category: LessonCategory.GRAMMAR,
+        jlptLevel: JLPTLevel.N5,
+        order: 4,
+        duration: 25,
+        content: `# Basic Particles: は and を
+
+Particles are essential grammatical markers in Japanese that indicate the function of words in a sentence.
+
+## The Topic Particle は (wa)
+
+The particle は (pronounced "wa" when used as a particle) marks the topic of the sentence - what you're talking about.
+
+### Examples:
+
+- **私は学生です。** (Watashi wa gakusei desu.)
+  - I am a student.
+  - は marks "I" as the topic
+
+- **これは本です。** (Kore wa hon desu.)
+  - This is a book.
+  - は marks "this" as the topic
+
+## The Object Particle を (o)
+
+The particle を (pronounced "o") marks the direct object of a verb - what receives the action.
+
+### Examples:
+
+- **本を読みます。** (Hon o yomimasu.)
+  - I read a book.
+  - を marks "book" as the object
+
+- **コーヒーを飲みます。** (Koohii o nomimasu.)
+  - I drink coffee.
+  - を marks "coffee" as the object
+
+## Combining は and を
+
+You can use both particles in the same sentence:
+
+- **私は本を読みます。** (Watashi wa hon o yomimasu.)
+  - I read a book.
+  - は marks the topic (I), を marks the object (book)
+
+## Important Notes
+
+- は is written with the hiragana character は but pronounced "wa" when used as a particle
+- を is rarely used in modern Japanese except as a particle
+- Particles always come after the word they modify`,
       },
     ];
 

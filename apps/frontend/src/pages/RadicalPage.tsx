@@ -122,9 +122,7 @@ export default function RadicalPage() {
                     className="card-hover p-3 text-center rounded-xl"
                   >
                     <div className="text-3xl font-japanese mb-1">{kanji.character}</div>
-                    <div className="text-xs text-ink-500 truncate">
-                      {kanji.meanings?.[0] || ''}
-                    </div>
+                    <div className="text-xs text-ink-500 truncate">{kanji.meanings?.[0] || ''}</div>
                   </Link>
                 ))}
               </div>

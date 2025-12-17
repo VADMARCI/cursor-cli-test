@@ -1,17 +1,29 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { ArrowLeft, BookOpen, Layers, Volume2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft, BookOpen, Layers, PenTool } from 'lucide-react';
 import { kanjiApi } from '@/lib/api';
+import StrokeOrderAnimation from '@/components/StrokeOrderAnimation';
 
 export default function KanjiDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [showOriginalKanji, setShowOriginalKanji] = useState(false);
+  const [animationKey, setAnimationKey] = useState(0);
 
   const { data: kanji, isLoading } = useQuery({
     queryKey: ['kanji', id],
     queryFn: () => kanjiApi.getById(id!).then((res) => res.data),
     enabled: !!id,
   });
+
+  // Reset animation state when kanji changes
+  useEffect(() => {
+    if (kanji) {
+      setShowOriginalKanji(false);
+      setAnimationKey((prev) => prev + 1);
+    }
+  }, [kanji]);
 
   if (isLoading) {
     return (
@@ -55,13 +67,77 @@ export default function KanjiDetailPage() {
         className="card mb-8"
       >
         <div className="text-center mb-6">
-          <motion.div
-            animate={{ scale: [1, 1.05, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="text-9xl font-japanese mb-4"
+          {/* Kanji Display Area - Shows stroke order animation first, then original kanji */}
+          <div
+            className="relative mb-4"
+            style={{
+              minHeight: '280px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            {kanji.character}
-          </motion.div>
+            <AnimatePresence mode="wait">
+              {kanji.strokeOrder &&
+              Array.isArray(kanji.strokeOrder) &&
+              kanji.strokeOrder.length > 0 &&
+              !showOriginalKanji ? (
+                <motion.div
+                  key="stroke-order"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                  className="flex flex-col items-center"
+                >
+                  <StrokeOrderAnimation
+                    key={animationKey}
+                    strokeOrder={kanji.strokeOrder}
+                    character={kanji.character}
+                    size={280}
+                    autoPlay={true}
+                    strokeDelay={600}
+                    showControls={false}
+                    onAnimationComplete={() => {
+                      // Show original kanji after animation completes
+                      setTimeout(() => setShowOriginalKanji(true), 500);
+                    }}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="original-kanji"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.5 }}
+                  className="flex flex-col items-center"
+                >
+                  <motion.div
+                    animate={{ scale: [1, 1.05, 1] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="text-9xl font-japanese"
+                  >
+                    {kanji.character}
+                  </motion.div>
+                  {kanji.strokeOrder &&
+                    Array.isArray(kanji.strokeOrder) &&
+                    kanji.strokeOrder.length > 0 && (
+                      <button
+                        onClick={() => {
+                          setShowOriginalKanji(false);
+                          setAnimationKey((prev) => prev + 1);
+                        }}
+                        className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-ink-700/50 hover:bg-ink-700 border border-ink-600/50 rounded-lg transition-colors text-ink-200 text-sm"
+                      >
+                        <PenTool className="w-4 h-4" />
+                        <span>Replay Stroke Order</span>
+                      </button>
+                    )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           <div className="flex items-center justify-center gap-2 mb-4">
             {kanji.levels?.map((level: any) => (
               <span
@@ -88,9 +164,7 @@ export default function KanjiDetailPage() {
           {kanji.onyomi && kanji.onyomi.length > 0 && (
             <div className="p-4 rounded-xl bg-ink-700/30">
               <div className="text-sm text-ink-400 mb-2">音読み (On-yomi)</div>
-              <div className="text-lg text-matcha-400 font-medium">
-                {kanji.onyomi.join(', ')}
-              </div>
+              <div className="text-lg text-matcha-400 font-medium">{kanji.onyomi.join(', ')}</div>
             </div>
           )}
 
@@ -98,9 +172,7 @@ export default function KanjiDetailPage() {
           {kanji.kunyomi && kanji.kunyomi.length > 0 && (
             <div className="p-4 rounded-xl bg-ink-700/30">
               <div className="text-sm text-ink-400 mb-2">訓読み (Kun-yomi)</div>
-              <div className="text-lg text-blue-400 font-medium">
-                {kanji.kunyomi.join(', ')}
-              </div>
+              <div className="text-lg text-blue-400 font-medium">{kanji.kunyomi.join(', ')}</div>
             </div>
           )}
         </div>

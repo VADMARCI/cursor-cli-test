@@ -178,7 +178,7 @@ export class KanjiService {
       meaningKnown?: boolean;
       readingKnown?: boolean;
       vocabKnown?: boolean;
-    },
+    }
   ) {
     return this.prisma.kanjiProgress.upsert({
       where: {
@@ -241,11 +241,7 @@ export class KanjiService {
     return this.prisma.radical.create({ data });
   }
 
-  async linkKanjiToRadical(
-    kanjiId: string,
-    radicalId: string,
-    order?: number,
-  ) {
+  async linkKanjiToRadical(kanjiId: string, radicalId: string, order?: number) {
     return this.prisma.kanjiRadical.create({
       data: {
         kanjiId,

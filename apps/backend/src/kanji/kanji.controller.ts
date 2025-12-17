@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Query,
-  Param,
-  Body,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Put, Query, Param, Body, UseGuards } from '@nestjs/common';
 import { KanjiService } from './kanji.service';
 import { JLPTLevel } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -20,21 +11,18 @@ export class KanjiController {
   async findByLevel(
     @Param('level') level: JLPTLevel,
     @Query('skip') skip?: string,
-    @Query('take') take?: string,
+    @Query('take') take?: string
   ) {
     return this.kanjiService.findAllByLevel(
       level,
       skip ? parseInt(skip) : 0,
-      take ? parseInt(take) : 50,
+      take ? parseInt(take) : 50
     );
   }
 
   @Get('coverage/:level')
   @UseGuards(JwtAuthGuard)
-  async getLevelCoverage(
-    @Param('level') level: JLPTLevel,
-    @Query('userId') userId?: string,
-  ) {
+  async getLevelCoverage(@Param('level') level: JLPTLevel, @Query('userId') userId?: string) {
     return this.kanjiService.getLevelCoverage(level, userId);
   }
 
@@ -69,7 +57,7 @@ export class KanjiController {
       meaningKnown?: boolean;
       readingKnown?: boolean;
       vocabKnown?: boolean;
-    },
+    }
   ) {
     return this.kanjiService.updateProgress(userId, kanjiId, data);
   }

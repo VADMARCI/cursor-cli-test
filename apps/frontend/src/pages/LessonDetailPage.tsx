@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Clock, GraduationCap, Play, CheckCircle2, BookOpen } from 'lucide-react';
 import { lessonsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
+import LessonPracticeTasks from '@/components/LessonPracticeTasks';
 
 export default function LessonDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,9 +28,17 @@ export default function LessonDetailPage() {
     mutationFn: () => lessonsApi.complete(id!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lesson', id] });
+      queryClient.invalidateQueries({ queryKey: ['lesson-tasks', id] });
       queryClient.invalidateQueries({ queryKey: ['user-stats'] });
     },
   });
+
+  const handlePracticeComplete = () => {
+    // Auto-complete lesson when all practice tasks are done
+    if (isAuthenticated && isInProgress) {
+      completeMutation.mutate();
+    }
+  };
 
   if (isLoading) {
     return (
@@ -129,7 +138,12 @@ export default function LessonDetailPage() {
               <span>Start Lesson</span>
             </button>
           )}
-          {isInProgress && (
+          {isInProgress && lesson.tasks && lesson.tasks.length > 0 && (
+            <div className="text-sm text-ink-400">
+              Complete the practice tasks below to finish this lesson
+            </div>
+          )}
+          {isInProgress && (!lesson.tasks || lesson.tasks.length === 0) && (
             <button
               onClick={() => completeMutation.mutate()}
               disabled={completeMutation.isPending}
@@ -214,6 +228,35 @@ export default function LessonDetailPage() {
           </div>
         </motion.div>
       )}
+
+      {/* Practice Tasks Section */}
+      {isInProgress && lesson.tasks && lesson.tasks.length > 0 && (
+        <LessonPracticeTasks lessonId={id!} onComplete={handlePracticeComplete} />
+      )}
+
+      {/* Show practice score if completed */}
+      {isCompleted &&
+        lesson.userProgress?.practiceScore !== null &&
+        lesson.userProgress?.practiceScore !== undefined && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="mt-8"
+          >
+            <div className="card p-6 bg-matcha-500/10 border border-matcha-500/30">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="w-6 h-6 text-matcha-400" />
+                <div>
+                  <h3 className="text-lg font-semibold text-ink-100">Practice Score</h3>
+                  <p className="text-ink-400 text-sm">
+                    You scored {lesson.userProgress.practiceScore}% on the practice tasks
+                  </p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
     </div>
   );
 }
